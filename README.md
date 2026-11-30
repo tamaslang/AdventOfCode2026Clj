@@ -6,16 +6,11 @@ with shared input-parsing helpers. Generated using
 
 ## Requirements
 
-- JDK 21 or newer; CI covers Java 21 and Java 25 (LTS).
+- JDK 25 (LTS), matching CI.
 - [Clojure CLI](https://clojure.org/guides/install_clojure) 1.12.7.1681 or newer.
 
 The Clojure runtime and library versions are pinned in `deps.edn`. Dependencies
 are downloaded automatically when running the commands below.
-
-Z3 TurnKey is pinned to 4.14.1, the latest release confirmed by its
-[upstream release page](https://github.com/tudo-aqua/z3-turnkey/releases).
-Maven Central lists 5.3.3, but upstream does not currently list a matching
-release or tag, so it is not selected automatically.
 
 ## Usage
 

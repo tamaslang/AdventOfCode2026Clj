@@ -12,11 +12,8 @@ permissions:
 jobs:
 
   build:
-    name: Build (Java ${{ matrix.java }})
+    name: Build (Java 25)
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        java: ['21', '25']
 
     steps:
       - name: Check out repository code
@@ -26,7 +23,7 @@ jobs:
         uses: actions/setup-java@v6.3.0
         with:
           distribution: 'zulu'
-          java-version: ${{ matrix.java }}
+          java-version: '25'
           problem-matcher: true
 
       - name: Install clojure tools
@@ -42,8 +39,8 @@ jobs:
             ~/.gitlibs
             ~/.deps.clj
           # List all files containing dependencies:
-          key: cljdeps-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-${{ hashFiles('deps.edn') }}
-          restore-keys: cljdeps-${{ runner.os }}-${{ runner.arch }}-java${{ matrix.java }}-
+          key: cljdeps-${{ runner.os }}-${{ runner.arch }}-java25-${{ hashFiles('deps.edn') }}
+          restore-keys: cljdeps-${{ runner.os }}-${{ runner.arch }}-java25-
 
       - name: Check formatting
         run: clojure -T:fmt check
