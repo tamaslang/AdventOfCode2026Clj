@@ -2,10 +2,9 @@
   (:refer-clojure :exclude [test])
   (:require [clojure.tools.build.api :as b]
             [clojure.tools.namespace.find :as find]
-            [clojure.java.io :as io]
-            [clojure.string :as str]))
+            [clojure.java.io :as io]))
 
-(def lib 'net.clojars.com/AdventOfCode2025Clj)
+(def lib 'net.clojars.com/AdventOfCode2026Clj)
 (def version "0.1.0-SNAPSHOT")
 (def main 'com.App)
 (def class-dir "target/classes")
@@ -41,7 +40,7 @@
 (defn- uber-opts [opts]
   (assoc opts
          :lib lib :main main
-         :uber-file (format "target/%s-%s.jar" lib version)
+         :uber-file (format "target/%s-%s.jar" (name lib) version)
          :basis (b/create-basis {})
          :class-dir class-dir
          :src-dirs ["src"]
