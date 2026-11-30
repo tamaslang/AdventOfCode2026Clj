@@ -9,16 +9,16 @@
   :run-x {:ns-default com.App
           :exec-fn greet
           :exec-args {:name "Clojure"}}
-  :build {:deps {org.clojure/clojure           {:mvn/version "1.12.7"}
+  :build {:deps {org.clojure/clojure {:mvn/version "1.12.7"}
                  io.github.clojure/tools.build {:mvn/version "0.10.14"}
-                 org.clojure/tools.namespace   {:mvn/version "1.5.1"}
-                 org.clojure/java.classpath    {:mvn/version "1.1.1"}
-                 :ns-default} build}
-  :test  {:extra-deps {io.github.cognitect-labs/test-runner
-                       {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
-          :main-opts  ["-m" "cognitect.test-runner" "--dir" "src"
-                       "--namespace-regex" ".*"]}
-  :fmt   {:deps       {io.github.weavejester/cljfmt
-                       {:git/tag "0.16.6" :git/sha "baab500"}}
-          :ns-default cljfmt.tool
-          :exec-args  {:paths ["src" "build.clj" "deps.edn"]}}}}
+                 org.clojure/tools.namespace {:mvn/version "1.5.1"}
+                 org.clojure/java.classpath {:mvn/version "1.1.1"}}
+          :ns-default build}
+  :test {:extra-deps {io.github.cognitect-labs/test-runner
+                      {:git/tag "v0.5.1" :git/sha "dfb30dd"}}
+         :main-opts ["-m" "cognitect.test-runner" "--dir" "src"
+                     "--namespace-regex" ".*"]}
+  :fmt {:deps {io.github.weavejester/cljfmt
+               {:git/tag "0.16.6" :git/sha "baab500"}}
+        :ns-default cljfmt.tool
+        :exec-args {:paths ["src" "build.clj" "deps.edn"]}}}}
