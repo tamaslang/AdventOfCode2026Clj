@@ -12,7 +12,7 @@
   (last (reduce (fn [[curr-index, distance], next-instruction]
                   (let
                    [next-index (str/index-of waypoints next-instruction)
-                    *distance (if (> next-index curr-index) (- next-index curr-index) (+ (- 6 curr-index) next-index))] ; support rotation with arithmetics
+                    *distance (if (> next-index curr-index) (- next-index curr-index) (+ (- (count waypoints) curr-index) next-index))] ; support rotation with arithmetics
                     [next-index (+ distance *distance)]))
                 [0 0]
                 program)))
