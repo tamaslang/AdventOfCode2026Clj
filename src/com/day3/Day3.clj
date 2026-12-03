@@ -80,14 +80,22 @@
 
 (defn find-squares-task-2 [data]
   (let
-   [forest (create-matrix data)
-    dimension (count forest)]
+    [forest (create-matrix data)
+     dimension (count forest)]
     (reduce (fn [found, iteration]
               (let
-               [pos [(mod iteration dimension) (int (Math/floor (/ iteration dimension)))]]
+                [pos [(mod iteration dimension) (int (Math/floor (/ iteration dimension)))]]
                 (+ found (find-squares-from-pos-task-2 forest pos))))
             0
-            (range 0 (* dimension dimension)))))
+            (range 0 (* dimension dimension)))
+
+    ; pmap version, but it was not faster
+    ;(->> (range 0 (* dimension dimension))
+    ;     (map (fn [i] [(mod i dimension) (quot i dimension)]))
+    ;     (pmap #(find-squares-from-pos-task-2 forest %))
+    ;     (apply +))
+    )
+  )
 
 ;
 ; TESTING
