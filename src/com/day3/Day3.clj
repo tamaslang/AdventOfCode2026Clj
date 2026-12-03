@@ -61,7 +61,7 @@
 (defn vertices->all-on-tree [forest vertices]
   (every? #(= (matrix->get-xy forest %) \#) vertices))
 
-(defn find-squares-from-pos-task-2 [forest [x y]]
+(defn check-for-all-rotation-from-pos [forest [x y]]
   (let
    [valid-distances (range 1 (count forest))]
     (->>
@@ -72,6 +72,11 @@
      (map (partial vertices->all-on-tree forest))
      (filter true?)
      count)))
+
+(defn find-squares-from-pos-task-2 [forest [x y]]
+  (if
+   (not= (matrix->get-xy forest [x y]) \#) 0 (check-for-all-rotation-from-pos forest [x y]); optimise by returning early
+   ))
 
 (defn find-squares-task-2 [data]
   (let
