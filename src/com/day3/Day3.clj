@@ -40,7 +40,6 @@
             0
             (range 0 (* dimension dimension)))))
 ; TASK2
-
 (def distance->steps
   "Mapping a distance to all possible steps to directions, like distance 4 will be mapped to
   ([4 0] [3 1] [2 2] [1 3])
@@ -48,18 +47,6 @@
   (memoize
    (fn [d]
      (mapv (fn [x] [(- d x) x]) (range d)))))
-
-(defn step->directions
-  "map the step to a new direction on how to reach the next corner
-  list's first element is [0 0] as to reach the first element you don't need to move"
-  [[mx my]]
-  [[0 0] [mx my] [(* -1 my) mx] [(* -1 mx) (* -1 my)]])
-
-(defn directions->vertices [[x y] directions]
-  (rest (reductions #(mapv + %1 %2) [x y] directions)))
-
-(defn vertices->all-on-tree [forest vertices]
-  (every? #(= (matrix->get-xy forest %) \#) vertices))
 
 (defn is-rotated-square [forest [x y] [mx my]]
   ;; [x y] is already verified to be \#; short-circuits on the first miss
