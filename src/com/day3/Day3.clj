@@ -46,8 +46,8 @@
   ([4 0] [3 1] [2 2] [1 3])
   so you can find squares going in case of [4 0] 4 forward and 0 right"
   (memoize
-    (fn [d]
-      (mapv (fn [x] [(- d x) x]) (range d)))))
+   (fn [d]
+     (mapv (fn [x] [(- d x) x]) (range d)))))
 
 (defn step->directions
   "map the step to a new direction on how to reach the next corner
@@ -96,10 +96,8 @@
               (let
                [pos [(mod iteration dimension) (int (Math/floor (/ iteration dimension)))]]
                 (+ found (find-squares-from-pos-task-2 forest pos))))
-             0
-            (range 0 (* dimension dimension)))
-    )
-  )
+            0
+            (range 0 (* dimension dimension)))))
 
 ;
 ; TESTING
