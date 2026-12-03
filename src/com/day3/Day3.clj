@@ -61,17 +61,27 @@
 (defn vertices->all-on-tree [forest vertices]
   (every? #(= (matrix->get-xy forest %) \#) vertices))
 
+(defn is-rotated-square [forest [x y] [mx my]]
+  ;; [x y] is already verified to be \#; short-circuits on the first miss
+  (and (= (matrix->get-xy forest [(+ x mx) (+ y my)]) \#)
+       (= (matrix->get-xy forest [(+ x (- mx my)) (+ y mx my)]) \#)
+       (= (matrix->get-xy forest [(- x my) (+ y mx)]) \#)))
+
+(defn all-corners-in-bounds?
+  "Checks whether all 4 corners of a rotated square starting at [x y]
+  with step [mx my] stay within the [0, dim) grid boundaries."
+  [dim [x y] [mx my]]
+  (and (<= my x)              ;; leftmost corner (x - my >= 0)
+       (< (+ x mx) dim)))     ;; rightmost corner (x + mx < dim)
+
 (defn check-for-all-rotation-from-pos [forest [x y]]
-  (let
-   [valid-distances (range 1 (count forest))]
-    (->>
-     valid-distances
-     (mapcat distance->steps)
-     (map step->directions)
-     (map (partial directions->vertices [x y]))
-     (map (partial vertices->all-on-tree forest))
-     (filter true?)
-     count)))
+  (let [dim   (count forest)
+        max-d (- dim y)] ;; bottommost corner reaches y + mx + my = y + d
+    (->> (range 1 max-d)
+         (mapcat distance->steps)
+         (filter (partial all-corners-in-bounds? dim [x y]))
+         (filter #(is-rotated-square forest [x y] %))
+         count)))
 
 (defn find-squares-from-pos-task-2 [forest [x y]]
   (if
