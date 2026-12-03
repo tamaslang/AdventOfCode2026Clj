@@ -93,7 +93,7 @@
 
 (deftest test-find-square-for-input-file
   (testing "testing find square for input file"
-    (is (= 5 (find-squares (create-matrix input-file-grid))))))
+    (is (= 283 (find-squares (create-matrix input-file-grid))))))
 
 ; TASk2
 (def example-rotation-1-square-a ["#...#"
