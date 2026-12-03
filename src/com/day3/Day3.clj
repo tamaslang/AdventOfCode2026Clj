@@ -41,13 +41,13 @@
             (range 0 (* dimension dimension)))))
 ; TASK2
 
-(defn distance->steps
+(def distance->steps
   "Mapping a distance to all possible steps to directions, like distance 4 will be mapped to
   ([4 0] [3 1] [2 2] [1 3])
-  so you can find squares going in case of [4 0] 4 forward and 0 right
-  "
-  [d]
-  (butlast (for [x (range (inc d))] [(- d x) x])))
+  so you can find squares going in case of [4 0] 4 forward and 0 right"
+  (memoize
+    (fn [d]
+      (mapv (fn [x] [(- d x) x]) (range d)))))
 
 (defn step->directions
   "map the step to a new direction on how to reach the next corner
@@ -80,20 +80,14 @@
 
 (defn find-squares-task-2 [data]
   (let
-    [forest (create-matrix data)
-     dimension (count forest)]
+   [forest (create-matrix data)
+    dimension (count forest)]
     (reduce (fn [found, iteration]
               (let
-                [pos [(mod iteration dimension) (int (Math/floor (/ iteration dimension)))]]
+               [pos [(mod iteration dimension) (int (Math/floor (/ iteration dimension)))]]
                 (+ found (find-squares-from-pos-task-2 forest pos))))
-            0
+             0
             (range 0 (* dimension dimension)))
-
-    ; pmap version, but it was not faster
-    ;(->> (range 0 (* dimension dimension))
-    ;     (map (fn [i] [(mod i dimension) (quot i dimension)]))
-    ;     (pmap #(find-squares-from-pos-task-2 forest %))
-    ;     (apply +))
     )
   )
 
