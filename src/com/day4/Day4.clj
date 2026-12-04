@@ -56,3 +56,31 @@
 (deftest test-shortest-instruction-for-all-barcodes-in-input-file
   (testing "testing find shortest-instruction"
     (is (= 8052 (match-all-barcodes input-file-barcodes)))))
+
+;;;;;;;;;;;;
+;
+; TASK 2 
+;
+;;;;;;;;;;;;
+(def example-barcodes-for-single-barcode ["rro??"
+                                          "?g"
+                                          "?g???"
+                                          "??r?????"
+                                          "??g?"
+                                          "??"
+                                          "yy?v?o"
+                                          "???v"
+                                          "b?g??"
+                                          "?y??v?or"
+                                          "????r?o"
+                                          "??"
+                                          "?????"
+                                          "?r??v?r"])
+
+(deftest test-shortest-instruction-for-all-barcodes-when-single
+  (testing "testing find shortest-instruction"
+    (is (= 16 (match-barcode (str/join example-barcodes-for-single-barcode))))))
+
+(deftest test-shortest-instruction-for-all-barcodes-when-single
+  (testing "testing find shortest-instruction"
+    (is (= 1984 (match-barcode (str/join input-file-barcodes))))))
