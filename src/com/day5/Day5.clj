@@ -37,7 +37,8 @@
     (recur (->> screens
                 (mapcat (fn [screen]
                           (map (fn [btn] (apply-operand screen btn))
-                               buttons))))
+                               buttons)))
+                distinct)
            buttons
            (dec presses))))
 
@@ -45,7 +46,6 @@
   [buttons]
   (->>
     (find-all-combinations [0] buttons 3)
-    (distinct)
     (apply +)
     )
   )
