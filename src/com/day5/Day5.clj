@@ -15,11 +15,11 @@
       parse-long))
 
 (def example-buttons ["[9]"
-               "[*9]"
-               "[/2]"
-               "[1->9]"
-               "[oct]"
-               "[bksp]"])
+                      "[*9]"
+                      "[/2]"
+                      "[1->9]"
+                      "[oct]"
+                      "[bksp]"])
 
 (defn apply-operand [nr op]
   (condp re-find op
@@ -31,30 +31,29 @@
     #"^\[bksp]$"  :>> (fn [[_]] (int (/ nr 10)))                           ; [bksp]
     nr))
 
-(defn find-all-combinations [screens buttons presses]
+(defn find-all-combinations [screens buttons presses max-number-on-screen]
   (if (zero? presses)
     screens
     (recur (->> screens
                 (mapcat (fn [screen]
                           (map (fn [btn] (apply-operand screen btn))
                                buttons)))
+                (filter #(<= % max-number-on-screen))
                 distinct)
            buttons
-           (dec presses))))
+           (dec presses)
+           max-number-on-screen)))
 
 (defn find-sum-of-all-unique-combinations
-  [buttons]
+  [buttons presses max-number]
   (->>
-    (find-all-combinations [0] buttons 3)
-    (apply +)
-    )
-  )
+   (find-all-combinations [0] buttons presses max-number)
+   (apply +)))
 
 (deftest test-all-combinations-for-example
   (testing "find-all-combinations-for-the-example"
-    (is (= 4268 (find-sum-of-all-unique-combinations example-buttons)))))
-
+    (is (= 4268 (find-sum-of-all-unique-combinations example-buttons 3 999)))))
 
 (deftest test-all-combinations-for-input-file
   (testing "find-all-combinations-for-the-input-file"
-    (is (= 24342 (find-sum-of-all-unique-combinations input-file-buttons)))))
+    (is (= 24342 (find-sum-of-all-unique-combinations input-file-buttons 3 999)))))
