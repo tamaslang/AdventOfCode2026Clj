@@ -58,7 +58,6 @@
   (testing "find-all-combinations-for-the-input-file"
     (is (= 24342 (find-sum-of-all-unique-combinations input-file-buttons 3 999)))))
 
-
 (deftest test-all-combinations-for-example-any-presses
   (testing "find-all-combinations-for-the-example-when-any-presses"
     (is (= 35332647 (find-sum-of-all-unique-combinations example-buttons 20 9999)))))
