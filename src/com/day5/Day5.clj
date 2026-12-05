@@ -25,10 +25,10 @@
   (condp re-find op
     #"^\[(\d+)\]$" :>> (fn [[_ n]] (append-num nr n))                      ; [9]
     #"^\[\*(\d+)\]$" :>> (fn [[_ n]] (* nr (parse-long n)))                ; [*9]
-    #"^\[/(\d+)\]$"  :>> (fn [[_ n]] (int (/ nr (parse-long n))))          ; [/2]
+    #"^\[/(\d+)\]$"  :>> (fn [[_ n]] (long (/ nr (parse-long n))))          ; [/2]
     #"^\[(\d+)->(\d+)\]$"  :>> (fn [[_ n1 n2]] (replace-digit nr n1 n2))   ; [1->9]
     #"^\[oct]$"  :>> (fn [[_]] (parse-long (format "%o" nr)))              ; [oct]
-    #"^\[bksp]$"  :>> (fn [[_]] (int (/ nr 10)))                           ; [bksp]
+    #"^\[bksp]$"  :>> (fn [[_]] (long (/ nr 10)))                           ; [bksp]
     nr))
 
 (defn find-all-combinations [screens buttons presses max-number-on-screen]
@@ -57,3 +57,12 @@
 (deftest test-all-combinations-for-input-file
   (testing "find-all-combinations-for-the-input-file"
     (is (= 24342 (find-sum-of-all-unique-combinations input-file-buttons 3 999)))))
+
+
+(deftest test-all-combinations-for-example-any-presses
+  (testing "find-all-combinations-for-the-example-when-any-presses"
+    (is (= 35332647 (find-sum-of-all-unique-combinations example-buttons 20 9999)))))
+
+(deftest test-all-combinations-for-input-file-any-presses
+  (testing "find-all-combinations-for-the-input-file-when-any-presses"
+    (is (= 38080805 (find-sum-of-all-unique-combinations input-file-buttons 20 9999)))))
