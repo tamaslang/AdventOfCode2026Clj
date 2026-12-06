@@ -105,6 +105,61 @@
         max-y (apply max (map second (keys grid)))]
     (grid [(quot max-x 2) (quot max-y 2)])))
 
+; TASK 2
+(defn flip-vertical
+  "Mirrors horizontally across the vertical axis: new-x = max-idx - x, new-y = y"
+  [max-idx [x y]]
+  [(- max-idx x) y])
+
+(defn flip-horizontal
+  "Mirrors vertically across the horizontal axis: new-x = x, new-y = max-idx - y"
+  [max-idx [x y]]
+  [x (- max-idx y)])
+
+(defn rotate-right
+  "Rotates 90 degrees clockwise: new-x = max-idx - y, new-y = x"
+  [max-idx [x y]]
+  [(- max-idx y) x])
+
+(defn all-transformations
+  "Returns all combinations of flips (none, vertical, horizontal) and 0..3 right rotations."
+  [max-idx]
+  (let [fv  (partial flip-vertical max-idx)
+        fh  (partial flip-horizontal max-idx)
+        rot (partial rotate-right max-idx)]
+    (for [base-fn [identity fv fh]
+          rot-cnt (range 4)]
+      (apply comp (concat (repeat rot-cnt rot) [base-fn])))))
+
+(defn invert-grid
+  "Swaps {[x y] light-id} to {light-id [x y]} for fast O(1) lookup by ID."
+  [grid]
+  (into {} (for [[coord id] grid] [id coord])))
+
+(defn coord-diff [[x1 y1] [x2 y2]]
+  [(- x1 x2) (- y1 y2)])
+
+(defn coord-add [[x1 y1] [x2 y2]]
+  [(+ x1 x2) (+ y1 y2)])
+
+(defn find-target-coord
+  "Finds the transformation and translation offset that places anchors at their target coords,
+   then returns the final [x y] coordinates of `target-id`."
+  [grid anchors target-id]
+  (let [id->coord (invert-grid grid)
+        max-idx   (apply max (map first (keys grid)))
+        [[id1 target1] [id2 target2] [id3 target3]] anchors
+        p1 (id->coord id1)
+        p2 (id->coord id2)
+        p3 (id->coord id3)]
+    (some (fn [tf]
+            (let [offset1 (coord-diff target1 (tf p1))
+                  offset2 (coord-diff target2 (tf p2))
+                  offset3 (coord-diff target3 (tf p3))]
+              (when (= offset1 offset2 offset3)
+                (coord-add (tf (id->coord target-id)) offset1))))
+          (all-transformations max-idx))))
+
 (deftest test-find-middle-of-the-grid
   (testing "find-middle-of-the-grid"
     (is (= "6" (middle-of-the-grid grid-instructions)))))
@@ -115,3 +170,22 @@
   (testing "find-middle-of-the-grid-for-input-file"
     (is (= "513" (middle-of-the-grid input-file-instructions)))))
 
+;; 1. Sample test from the prompt:
+;;    Light "1" -> [11 20], "2" -> [10 22], "3" -> [12 20], find "7" -> [12 22]
+(deftest test-part2-on-example
+  (testing "sample orientation and translation"
+    (let [grid    (build-grid (parse-instructions grid-instructions))
+          anchors [["1" [11 20]]
+                   ["2" [10 22]]
+                   ["3" [12 20]]]]
+      (is (= [12 22] (find-target-coord grid anchors "7"))))))
+
+(deftest test-part2-on-input-file
+  (testing "full input orientation and translation"
+    (let [grid    (build-grid (parse-instructions input-file-instructions))
+          anchors [["1" [47 30]]
+                   ["2" [29 59]]
+                   ["3" [56 35]]]
+          result  (find-target-coord grid anchors "2026")]
+      (println "Part 2 coordinates for 2026:" result)
+      (is (= [45 36] result)))))
