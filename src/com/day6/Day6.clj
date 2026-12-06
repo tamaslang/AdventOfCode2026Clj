@@ -37,7 +37,7 @@
 
 (defn next-neighbor [instructions visited curr y]
   (let [unvisited (cond->> (remove visited (instructions curr))
-                           (zero? y) (filter #(<= (count (instructions %)) 3)))]
+                    (zero? y) (filter #(<= (count (instructions %)) 3)))]
     (when (seq unvisited)
       (apply max-key
              #(count (filter visited (instructions %)))
