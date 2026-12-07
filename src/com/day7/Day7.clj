@@ -76,7 +76,6 @@
   (let [instructions (parse-all-instructions lines)]
     (resolve-node instructions node-id)))
 
-
 ;
 ; TASK 2
 ;
@@ -147,7 +146,6 @@
 ;; --- Tests ---
 (def input-file-instructions
   (str/split-lines (slurp (io/resource "com/day7/input.txt"))))
-
 
 (deftest test-parse-instructions
   (testing "dx dy for SHOVEL"
