@@ -47,30 +47,30 @@
 
 (def resolve-node
   (memoize
-    (fn [instructions id]
-      (let [node (get instructions id)]
-        (when-not node
-          (throw (ex-info (str "Node not found: " (pr-str id))
-                          {:missing-id id
-                           :known-ids  (keys instructions)})))
-        (let [{:keys [type coords offset pair dependencies]} node]
-          (case type
-            :absolute coords
+   (fn [instructions id]
+     (let [node (get instructions id)]
+       (when-not node
+         (throw (ex-info (str "Node not found: " (pr-str id))
+                         {:missing-id id
+                          :known-ids  (keys instructions)})))
+       (let [{:keys [type coords offset pair dependencies]} node]
+         (case type
+           :absolute coords
 
-            :offset
-            (let [[rx ry] (resolve-node instructions (first dependencies))
-                  [dx dy] offset]
-              [(+ rx dx) (+ ry dy)])
+           :offset
+           (let [[rx ry] (resolve-node instructions (first dependencies))
+                 [dx dy] offset]
+             [(+ rx dx) (+ ry dy)])
 
-            :between
-            (let [[a b]   pair
-                  [x1 y1] (resolve-node instructions a)
-                  [x2 y2] (resolve-node instructions b)]
-              [(quot (+ x1 x2) 2) (quot (+ y1 y2) 2)])
+           :between
+           (let [[a b]   pair
+                 [x1 y1] (resolve-node instructions a)
+                 [x2 y2] (resolve-node instructions b)]
+             [(quot (+ x1 x2) 2) (quot (+ y1 y2) 2)])
 
-            (throw (ex-info (str "Unknown node type " (pr-str type)
-                                 " for node " (pr-str id))
-                            {:id id :node node}))))))))
+           (throw (ex-info (str "Unknown node type " (pr-str type)
+                                " for node " (pr-str id))
+                           {:id id :node node}))))))))
 
 (defn resolve [lines node-id]
   (let [instructions (parse-all-instructions lines)]
@@ -78,17 +78,14 @@
 
 (deftest test-parse-instructions
   (testing "dx dy for SHOVEL"
-    (is (= [10185 13797] (resolve location-instructions "SHOVEL"))))
-  )
+    (is (= [10185 13797] (resolve location-instructions "SHOVEL")))))
 
 (def input-file-instructions (str/split-lines (slurp (io/resource "com/day7/input.txt"))))
 
 (deftest test-parse-instructions-for-input-file
   (testing "dx dy for SHOVEL in input file"
-    (is (= [11800 11207] (resolve input-file-instructions "SHOVEL"))))
-  )
+    (is (= [11800 11207] (resolve input-file-instructions "SHOVEL")))))
 
 (deftest test-parse-instructions-for-input-file-task2
   (testing "dx dy for X in input file"
-    (is (= [11800 11207] (resolve input-file-instructions "N"))))
-  )
+    (is (= [11800 11207] (resolve input-file-instructions "N")))))
