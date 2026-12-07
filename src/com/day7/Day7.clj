@@ -47,24 +47,30 @@
 
 (def resolve-node
   (memoize
-   (fn [instructions id]
-     (let [{:keys [type coords offset pair dependencies]} (instructions id)]
-       (case type
-          ;; Base case: no dependencies -> return [x y] directly
-         :absolute coords
+    (fn [instructions id]
+      (let [node (get instructions id)]
+        (when-not node
+          (throw (ex-info (str "Node not found: " (pr-str id))
+                          {:missing-id id
+                           :known-ids  (keys instructions)})))
+        (let [{:keys [type coords offset pair dependencies]} node]
+          (case type
+            :absolute coords
 
-          ;; 1 dependency -> resolve it to [rx ry] and add offset
-         :offset
-         (let [[rx ry] (resolve-node instructions (first dependencies))
-               [dx dy] offset]
-           [(+ rx dx) (+ ry dy)])
+            :offset
+            (let [[rx ry] (resolve-node instructions (first dependencies))
+                  [dx dy] offset]
+              [(+ rx dx) (+ ry dy)])
 
-          ;; 2 dependencies -> resolve both to [x1 y1], [x2 y2] and take midpoint
-         :between
-         (let [[a b]   pair
-               [x1 y1] (resolve-node instructions a)
-               [x2 y2] (resolve-node instructions b)]
-           [(quot (+ x1 x2) 2) (quot (+ y1 y2) 2)]))))))
+            :between
+            (let [[a b]   pair
+                  [x1 y1] (resolve-node instructions a)
+                  [x2 y2] (resolve-node instructions b)]
+              [(quot (+ x1 x2) 2) (quot (+ y1 y2) 2)])
+
+            (throw (ex-info (str "Unknown node type " (pr-str type)
+                                 " for node " (pr-str id))
+                            {:id id :node node}))))))))
 
 (defn resolve [lines node-id]
   (let [instructions (parse-all-instructions lines)]
@@ -80,4 +86,9 @@
 (deftest test-parse-instructions-for-input-file
   (testing "dx dy for SHOVEL in input file"
     (is (= [11800 11207] (resolve input-file-instructions "SHOVEL"))))
+  )
+
+(deftest test-parse-instructions-for-input-file-task2
+  (testing "dx dy for X in input file"
+    (is (= [11800 11207] (resolve input-file-instructions "N"))))
   )
