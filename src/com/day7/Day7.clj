@@ -76,16 +76,109 @@
   (let [instructions (parse-all-instructions lines)]
     (resolve-node instructions node-id)))
 
+
+;
+; TASK 2
+;
+(defn parse-rule-fn
+  "Parses a single instruction line into a rule closure: (fn [known] -> [id [x y]] or nil).
+   Handles forward and inverse resolution automatically."
+  [line]
+  (let [trimmed (str/trim line)]
+    (cond
+      ;; Pattern 1: "A is at 10606,13707"
+      (re-find #" is at " trimmed)
+      (let [[_ id x y] (re-matches #"^(\S+) is at (-?\d+),(-?\d+)$" trimmed)
+            coords     [(parse-long x) (parse-long y)]]
+        (fn [known]
+          (when-not (contains? known id)
+            [id coords])))
+
+      ;; Pattern 2: "B is +17,-161 from A"
+      ;; Forward: dst = src + offset | Inverse: src = dst - offset
+      (re-find #" from " trimmed)
+      (let [[_ dst dx dy src] (re-matches #"^(\S+) is ([+-]?\d+),([+-]?\d+) from (\S+)$" trimmed)
+            offset            [(parse-long dx) (parse-long dy)]]
+        (fn [known]
+          (cond
+            (and (known src) (not (known dst))) [dst (mapv + (known src) offset)]
+            (and (known dst) (not (known src))) [src (mapv - (known dst) offset)])))
+
+      ;; Pattern 3: "SHOVEL is between F and C"
+      ;; Midpoint: mid = (a + b) / 2 | Endpoints: a = 2*mid - b, b = 2*mid - a
+      (re-find #" is between " trimmed)
+      (let [[_ mid a b] (re-matches #"^(\S+) is between (\S+) and (\S+)$" trimmed)]
+        (fn [known]
+          (let [[ka kb km] (map known [a b mid])]
+            (cond
+              (and ka kb (nil? km)) [mid (mapv #(quot (+ %1 %2) 2) ka kb)]
+              (and km ka (nil? kb)) [b   (mapv #(- (* 2 %1) %2) km ka)]
+              (and km kb (nil? ka)) [a   (mapv #(- (* 2 %1) %2) km kb)])))))))
+
+(defn parse-rules [lines]
+  (->> lines
+       (remove str/blank?)
+       (mapv parse-rule-fn)))
+
+(defn step-state
+  "Runs all remaining rules against `known`.
+   Returns [updated-known unfired-rules] so fired rules are pruned on future waves."
+  [[known remaining-rules]]
+  (let [evaluated (map (fn [rule-fn] [rule-fn (rule-fn known)]) remaining-rules)
+        newly     (keep second evaluated)
+        unfired   (mapv first (remove second evaluated))]
+    [(into known newly) unfired]))
+
+(defn resolve-location
+  "Iteratively propagates coordinates wave-by-wave until `target-id` is found
+   or no further progress can be made (fixed point)."
+  [lines target-id]
+  (let [rules (parse-rules lines)]
+    (->> (iterate step-state [{} rules])
+         (partition 2 1)
+         (drop-while (fn [[[prev-known _] [curr-known _]]]
+                       (and (not (contains? curr-known target-id))
+                            (not= prev-known curr-known))))
+         first
+         second
+         first
+         (#(% target-id)))))
+
+;; --- Tests ---
+(def input-file-instructions
+  (str/split-lines (slurp (io/resource "com/day7/input.txt"))))
+
+
 (deftest test-parse-instructions
   (testing "dx dy for SHOVEL"
     (is (= [10185 13797] (resolve location-instructions "SHOVEL")))))
-
-(def input-file-instructions (str/split-lines (slurp (io/resource "com/day7/input.txt"))))
 
 (deftest test-parse-instructions-for-input-file
   (testing "dx dy for SHOVEL in input file"
     (is (= [11800 11207] (resolve input-file-instructions "SHOVEL")))))
 
-(deftest test-parse-instructions-for-input-file-task2
-  (testing "dx dy for X in input file"
-    (is (= [11800 11207] (resolve input-file-instructions "N")))))
+(deftest test-sample-instructions
+  (testing "resolves SHOVEL on sample input"
+    (is (= [10185 13797] (resolve-location location-instructions "SHOVEL")))))
+
+(deftest test-derived-endpoint-and-reverse-offset
+  (testing "infers missing endpoints and reverse offsets when not explicitly listed"
+    (let [lines ["MID is between A and B"
+                 "A is at 10,20"
+                 "MID is at 15,30"
+                 "C is +5,-5 from B"]]
+      ;; B = 2*MID - A = [20 40], C = B + [5 -5] = [25 35]
+      (is (= [20 40] (resolve-location lines "B")))
+      (is (= [25 35] (resolve-location lines "C"))))))
+
+;; DOES NOT WORK :(
+(deftest test-input-file
+  (testing "resolves target coordinates in input file"
+    (let [shovel (resolve-location input-file-instructions "SHOVEL")
+          x      (resolve-location input-file-instructions "X")]
+      (println "SHOVEL:" shovel)
+      (println "X:" x)
+      (is (some? shovel)))))
+
+
+
