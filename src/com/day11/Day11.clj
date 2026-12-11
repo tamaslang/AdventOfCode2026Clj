@@ -36,12 +36,12 @@
 
     (fn [acc] (if (condition acc) (operation acc) acc))))
 
-(defn parse-instructions [instructions]
+(defn parse-instructions [instructions initial-nr]
   (let
    [parsed-instructions (map parse-instruction instructions)]
     (reduce (fn [acc instruction]
               (instruction acc))
-            2026
+            initial-nr
             parsed-instructions)))
 
 (def input-file-instructions
@@ -49,8 +49,8 @@
 
 (deftest test-sample-instructions-for-example
   (testing "parse instructions for example"
-    (is (= 3545 (parse-instructions example-instructions)))))
+    (is (= 3545 (parse-instructions example-instructions 2026)))))
 
 (deftest test-sample-instructions-for-input-file
   (testing "parse instructions for input file"
-    (is (= 9104620 (parse-instructions input-file-instructions)))))
+    (is (= 9104620 (parse-instructions input-file-instructions 2026)))))
