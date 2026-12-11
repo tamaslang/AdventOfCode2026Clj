@@ -1,11 +1,9 @@
 (ns com.day9.Day9
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
+            [clojure.set :as set]
             [clojure.test :refer :all]
             [com.utils.InputParsing :refer :all]))
-
-(def input-file-instructions
-  (str/split-lines (slurp (io/resource "com/day9/input.txt"))))
 
 (def example-mainboard ["...#.."
                         "......"
@@ -14,74 +12,93 @@
                         "......"
                         "...#.."])
 
-; IDEA
-; resolve n -> resolve all neighbours -> return
+(def input-file-mainboard
+  (str/split-lines (slurp (io/resource "com/day9/input.txt"))))
 
-; collect all unresolved coords into SET!
-;
-; UNRESOLVED [...]
-; RESOLVED [...]
-; if coord[x y] is not in resolved:
-;   attempt to resolve coord [x,y]
-;   if resolve
-;| takes 2 microseconds to print.
-;- takes 3 microseconds to print.
-;F takes 5 microseconds to print.
-;7 takes 7 microseconds to print.
-;L takes 11 microseconds to print.
-;J takes 13 microseconds to print.
 (def connection-map
-  {[true true false false] \-
-   [false false true true] \|
-   [true false true false] \J
-   [true false false true] \7
-   [false true true false] \L
-   [false true false true] \F})
+  {[false false true  true]  \|   ;; top + bottom
+   [true  true  false false] \-   ;; left + right
+   [false true  false true]  \F   ;; right + bottom
+   [false true  true  false] \L   ;; right + top
+   [true  false false true]  \7   ;; left + bottom
+   [true  false true  false] \J}) ;; left + top
 
-(defn resolves [can-connect-left can-connect-right can-connect-top can-connect-bottom]
-  (println "resolve " [can-connect-left can-connect-right can-connect-top can-connect-bottom])
-  (connection-map [can-connect-left can-connect-right can-connect-top can-connect-bottom]))
+(defn get-tile [board already-resolved pos]
+  (or (already-resolved pos)
+      (matrix->get-xy board pos)))
 
-(defn resolve? [board [x y]]
-  (let
-   [can-connect-left (contains? #{\- \F \L \.} (matrix->get-xy board [(dec x) y]))
-    can-connect-right (contains? #{\- \J \7 \.} (matrix->get-xy board [(inc x) y]))
-    can-connect-bottom (contains? #{\| \J \L \.} (matrix->get-xy board [x (inc y)]))
-    can-connect-top (contains? #{\| \7 \F \.} (matrix->get-xy board [x (dec y)]))]
-    (println "can-connect-left" can-connect-left)
-    (println "can-connect-right" can-connect-right)
-    (println "can-connect-bottom" can-connect-bottom)
-    (println "can-connect-top" can-connect-top)
-    (resolves can-connect-left can-connect-right can-connect-top can-connect-bottom)))
+(defn can-resolve? [board already-resolved [x y]]
+  (let [left   (get-tile board already-resolved [(dec x) y])
+        right  (get-tile board already-resolved [(inc x) y])
+        top    (get-tile board already-resolved [x (dec y)])
+        bottom (get-tile board already-resolved [x (inc y)])
+
+        ;; 1. Neighbors that ALREADY connect to [x y] (true = forced connection)
+        must-connect
+        [(contains? #{\- \F \L} left)
+         (contains? #{\- \J \7} right)
+         (contains? #{\| \7 \F} top)
+         (contains? #{\| \J \L} bottom)]
+
+        ;; 2. Neighbors that COULD still connect to [x y] (false = blocked / out-of-bounds / wrong pipe)
+        can-connect
+        [(contains? #{\- \F \L \.} left)
+         (contains? #{\- \J \7 \.} right)
+         (contains? #{\| \7 \F \.} top)
+         (contains? #{\| \J \L \.} bottom)]]
+
+    ;; Resolves if EITHER 2 neighbors already force a connection,
+    ;; OR 2 directions are blocked leaving only 2 possible connections:
+    (or (connection-map must-connect)
+        (connection-map can-connect))))
 
 (defn resolve-undefined [input-lines]
-  (let
-   [board (create-matrix input-lines)
-    unresolved (matrix->find-all board \.)
-    resolved (matrix->find-all-pos-with-fmatching board (fn [char] (not= char \.)))]
-    (print-matrix board)
-    (println "unresolved " unresolved)
-    (println "resolved " resolved)
-    (println "char-at " (matrix->get-xy board [3 0]))
+  (let [board      (create-matrix input-lines)
+        unresolved (set (matrix->find-all board \.))
+        resolved   (into {}
+                         (map (fn [[v c]] [c v]))
+                         (matrix->find-all-with-fmatching board #(not= % \.)))]
+    (loop [resolved-pos   resolved
+           unresolved-pos unresolved]
+      (let [newly-resolved (into {}
+                                 (keep (fn [pos]
+                                         (when-let [res (can-resolve? board resolved-pos pos)]
+                                           [pos res])))
+                                 unresolved-pos)]
+        (if (empty? newly-resolved)
+          resolved-pos
+          (recur (merge resolved-pos newly-resolved)
+                 (set/difference unresolved-pos (set (keys newly-resolved)))))))))
 
-    (loop [visited #{}
-           unresolved unresolved
-           resolved resolved]
-      (println "unresolved " unresolved)
-      (if (not-empty unresolved)
-        (recur visited unresolved resolved)
-        resolved))))
+(def base-print-time
+  {\| 2
+   \- 3
+   \F 5
+   \7 7
+   \L 11
+   \J 13
+   \# 0})
 
-;| takes 2 microseconds to print.
-;- takes 3 microseconds to print.
-;F takes 5 microseconds to print.
-;7 takes 7 microseconds to print.
-;L takes 11 microseconds to print.
-;J takes 13 microseconds to print.
+(defn position-factor [[x y]]
+  (+ 1 y (* 1000 x)))
+
+(defn tile-score [[pos ch]]
+  (* (get base-print-time ch 0)
+     (position-factor pos)))
+
+(defn total-print-time [resolved-pos]
+  (reduce-kv (fn [acc pos ch]
+               (+ acc (tile-score [pos ch])))
+             0
+             resolved-pos))
+
 (deftest test-resolve-circuits
   (testing "resolving circuits for the example"
-    (is (= 10 (resolve-undefined example-mainboard)))))
+    (is (= 290521 (total-print-time (resolve-undefined example-mainboard))))))
 
+(deftest test-resolve-circuits
+  (testing "resolving circuits for the example"
+    (is (= 290521 (total-print-time (resolve-undefined input-file-mainboard))))))
 
 
 
