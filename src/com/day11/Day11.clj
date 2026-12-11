@@ -26,8 +26,7 @@
 (defn parse-instruction [instruction]
   (let
    [[_ _ comp1 op comp2 _ _ cond-op comp3] (re-matches #"^(\S+) = (\S+) ([+-]) (\S+)( if (\S+) ([<>]) (\S+))?$" instruction)
-    condition (if (some? cond-op) (fn [acc]
-                                    ((ops cond-op) acc (parse-long comp3))) (fn [acc] true))
+    condition (if (some? cond-op) (fn [acc] ((ops cond-op) acc (parse-long comp3))) (fn [_] true))
     operation (fn [acc]
                 (cond
                   (= "acc" comp1)
