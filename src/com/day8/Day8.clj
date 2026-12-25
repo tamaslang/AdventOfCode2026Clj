@@ -32,6 +32,34 @@
             (recur (str password new-letters)
                    (inc iteration)))))))
 
+(defn block-start [seed-len i]
+  (+ seed-len (quot (* i (inc i)) 2)))
+
+(defn find-block [seed-len p]
+  (loop [i (long (Math/sqrt (* 2.0 (- p seed-len))))]   ; estimate
+    (cond
+      (> (block-start seed-len i) p) (recur (dec i))
+      (<= (block-start seed-len (inc i)) p) (recur (inc i))
+      :else i)))
+
+
+(defn char-at [seed p]
+  (let [seed-len (count seed)]
+    (if (< p seed-len)
+      (nth seed p)
+      (let [i (find-block seed-len p)
+            j (- p (block-start seed-len i))]
+        (recur seed (- (* 2 i) j))))))
+
+(def part-two-offset 100000000000000)
+
+(defn solve-for-with-backtrack
+  ([input-lines] (solve-for-with-backtrack input-lines part-two-offset))
+  ([input-lines offset]
+   (let [{:keys [seed start length]} (parse-input input-lines)
+         first-position (+ offset (dec start))]
+     (apply str (map #(char-at seed (+ first-position %)) (range length))))))
+
 (deftest test-solve-for-example-input
   (testing "getting password for example input"
     (is (= "dceacbed" (solve-for example-input)))))
@@ -43,3 +71,14 @@
   (testing "getting password for input file"
     (is (= "hnnrsmtrnbhrpsmh" (solve-for input-file-instructions)))))
 
+(deftest test-solve-for-input-file-with-backtrack
+  (testing "backtracking without offset matches the generated string"
+    (is (= "hnnrsmtrnbhrpsmh" (solve-for-with-backtrack input-file-instructions 0)))))
+
+(deftest test-solve-for-example-input-with-backtrack
+  (testing "getting part two password for example input"
+    (is (= "edebcaac" (solve-for-with-backtrack example-input)))))
+
+(deftest test-solve-for-input-file-with-backtrack
+  (testing "getting part two password for example input"
+    (is (= "shmtrnbpprhmtbps" (solve-for-with-backtrack input-file-instructions)))))
