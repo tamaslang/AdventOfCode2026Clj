@@ -42,7 +42,6 @@
       (<= (block-start seed-len (inc i)) p) (recur (inc i))
       :else i)))
 
-
 (defn char-at [seed p]
   (let [seed-len (count seed)]
     (if (< p seed-len)
