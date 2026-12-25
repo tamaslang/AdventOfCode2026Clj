@@ -80,42 +80,72 @@
 ; TASK 2
 ;
 
-(defn line->eq [line]
-  (let [w (str/split (str/trim line) #" +")
-        n (first w)
-        nums #(mapv parse-long (str/split (str/replace % "+" "") #","))]
+;; Idea: every instruction is a linear equation over the location names.
+;; An equation is a map {:terms {name coefficient} :c [x y]}, meaning
+;;   sum of (coefficient * name) = [x y]
+;; x and y always have the same coefficients, so one :terms map serves both.
+
+(defn line->eq
+  "Turns one instruction line into an equation."
+  [line]
+  (let [w (str/split (str/trim line) #" +")          ; split the line into words
+        n (first w)                                  ; first word = the location being described
+        nums #(mapv parse-long                       ; helper: "+17,-161" -> [17 -161]
+                    (str/split (str/replace % "+" "") #","))] ; drop "+", split on ","
     (cond
-      (str/includes? line " is at ") {:terms {n 1} :c (nums (w 3))}
-      (str/includes? line " from ")  {:terms (merge-with + {n 1} {(w 4) -1}) :c (nums (w 2))}
-      :else {:terms (merge-with + {n 2} {(w 3) -1} {(w 5) -1}) :c [0 0]})))
+      ;; "A is at x,y"  =>  A = [x y]
+      (str/includes? line " is at ")
+      {:terms {n 1}                                  ; 1*A
+       :c (nums (w 3))}                              ; word 3 is "x,y"
 
-(defn substitute [eq v p]
-  (if-let [f (get-in eq [:terms v])]
-    {:terms (into {} (remove (comp zero? val))
-                  (merge-with + (:terms eq) (update-vals (:terms p) #(* (- f) %))))
-     :c (mapv - (:c eq) (map #(* f %) (:c p)))}
-    eq))
+      ;; "B is dx,dy from A"  =>  B - A = [dx dy]
+      (str/includes? line " from ")
+      {:terms (merge-with + {n 1} {(w 4) -1})        ; 1*B - 1*A (word 4 is A)
+       :c (nums (w 2))}                              ; word 2 is "dx,dy"
 
-(defn add-eq [pivots eq]
-  (let [eq (reduce (fn [e v] (substitute e v (pivots v)))
-                   eq (filter pivots (keys (:terms eq))))]
-    (if-let [[v f] (first (:terms eq))]
-      (let [p {:terms (update-vals (:terms eq) #(/ % f))
-               :c (mapv #(/ % f) (:c eq))}]
-        (assoc (update-vals pivots #(substitute % v p)) v p))
-      pivots)))
+      ;; "M is between A and B"  =>  2M - A - B = [0 0]
+      :else
+      {:terms (merge-with + {n 2} {(w 3) -1} {(w 5) -1}) ; merge-with adds up if A and B are the same name
+       :c [0 0]})))
+
+(defn substitute
+  "Removes variable `v` from `eq` using pivot equation `p`, in which `v` has
+   coefficient 1. In effect: eq - f*p, where f is the coefficient of `v` in eq."
+  [eq v p]
+  (if-let [f (get-in eq [:terms v])]                 ; does eq contain v? f = its coefficient
+    {:terms (into {}
+                  (remove (comp zero? val))          ; drop cancelled variables, including v
+                  (merge-with +                      ; add coefficients name by name:
+                              (:terms eq)            ;   eq terms
+                              (update-vals (:terms p) #(* (- f) %)))) ;   plus -f * pivot terms
+     :c (mapv - (:c eq) (map #(* f %) (:c p)))}      ; same operation on the constants: c - f*pc
+    eq))                                             ; v not present: nothing to do
+
+(defn add-eq
+  "Adds one equation to `pivots`, a map {variable equation-solved-for-it}.
+   Invariant: a pivot variable appears only in its own pivot equation."
+  [pivots eq]
+  (let [eq (reduce (fn [e v] (substitute e v (pivots v))) ; step 1: eliminate every variable
+                   eq                                     ;   we already have a pivot for
+                   (filter pivots (keys (:terms eq))))]
+    (if-let [[v f] (first (:terms eq))]              ; step 2: pick any remaining variable v
+      (let [p {:terms (update-vals (:terms eq) #(/ % f)) ; divide by f so v has coefficient 1
+               :c (mapv #(/ % f) (:c eq))}]          ; ratios keep the result exact
+        (assoc (update-vals pivots #(substitute % v p)) ; step 3: remove v from all older pivots
+               v p))                                 ; and store the new pivot for v
+      pivots)))                                      ; nothing left: equation was redundant
 
 (defn resolve-location
   "Solves all instructions as linear equations and returns the [x y] of
    `target-id`, or nil if the equations do not determine it."
   [lines target-id]
   (let [pivots (->> lines
-                    (remove str/blank?)
-                    (map line->eq)
-                    (reduce add-eq {}))
-        {:keys [terms c]} (get pivots target-id)]
-    (when (= [target-id] (keys terms))
-      c)))
+                    (remove str/blank?)              ; skip empty lines
+                    (map line->eq)                   ; text -> equations
+                    (reduce add-eq {}))              ; Gauss-Jordan, one equation at a time
+        {:keys [terms c]} (get pivots target-id)]    ; the equation solved for the target
+    (when (= [target-id] (keys terms))               ; solved only if no other unknown remains
+      c)))                                           ; then the constant is its [x y]
 
 ;; --- Tests ---
 (def input-file-instructions
@@ -143,7 +173,10 @@
       (is (= [20 40] (resolve-location lines "B")))
       (is (= [25 35] (resolve-location lines "C"))))))
 
+(deftest test-input-file-task-2-for-shovel
+  (testing "resolves target coordinates in input file"
+    (is (= [11800 11207] (resolve-location input-file-instructions "SHOVEL")))))
+
 (deftest test-input-file
   (testing "resolves target coordinates in input file"
-    (is (= [11800 11207] (resolve-location input-file-instructions "SHOVEL")))
     (is (= [11310 17924] (resolve-location input-file-instructions "X")))))
