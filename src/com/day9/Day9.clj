@@ -6,11 +6,11 @@
             [com.utils.InputParsing :refer :all]))
 
 (def example-mainboard-small ["...#.."
-                        "......"
-                        "F...F."
-                        "L..7.."
-                        "......"
-                        "...#.."])
+                              "......"
+                              "F...F."
+                              "L..7.."
+                              "......"
+                              "...#.."])
 
 (def example-mainboard-large [".........."
                               ".|.F..|..."
