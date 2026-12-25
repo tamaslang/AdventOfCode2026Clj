@@ -213,7 +213,6 @@ Room \"2\":
     (testing "eight recursive expansions"
       (is (= 19472200 (fewest-steps rooms 8))))))
 
-
 (def input-file-instructions
   (str/split-lines (slurp (io/resource "com/day12/input.txt"))))
 
