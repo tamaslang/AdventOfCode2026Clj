@@ -79,69 +79,43 @@
 ;
 ; TASK 2
 ;
-(defn parse-rule-fn
-  "Parses a single instruction line into a rule closure: (fn [known] -> [id [x y]] or nil).
-   Handles forward and inverse resolution automatically."
-  [line]
-  (let [trimmed (str/trim line)]
+
+(defn line->eq [line]
+  (let [w (str/split (str/trim line) #" +")
+        n (first w)
+        nums #(mapv parse-long (str/split (str/replace % "+" "") #","))]
     (cond
-      ;; Pattern 1: "A is at 10606,13707"
-      (re-find #" is at " trimmed)
-      (let [[_ id x y] (re-matches #"^(\S+) is at (-?\d+),(-?\d+)$" trimmed)
-            coords     [(parse-long x) (parse-long y)]]
-        (fn [known]
-          (when-not (contains? known id)
-            [id coords])))
+      (str/includes? line " is at ") {:terms {n 1} :c (nums (w 3))}
+      (str/includes? line " from ")  {:terms (merge-with + {n 1} {(w 4) -1}) :c (nums (w 2))}
+      :else {:terms (merge-with + {n 2} {(w 3) -1} {(w 5) -1}) :c [0 0]})))
 
-      ;; Pattern 2: "B is +17,-161 from A"
-      ;; Forward: dst = src + offset | Inverse: src = dst - offset
-      (re-find #" from " trimmed)
-      (let [[_ dst dx dy src] (re-matches #"^(\S+) is ([+-]?\d+),([+-]?\d+) from (\S+)$" trimmed)
-            offset            [(parse-long dx) (parse-long dy)]]
-        (fn [known]
-          (cond
-            (and (known src) (not (known dst))) [dst (mapv + (known src) offset)]
-            (and (known dst) (not (known src))) [src (mapv - (known dst) offset)])))
+(defn substitute [eq v p]
+  (if-let [f (get-in eq [:terms v])]
+    {:terms (into {} (remove (comp zero? val))
+                  (merge-with + (:terms eq) (update-vals (:terms p) #(* (- f) %))))
+     :c (mapv - (:c eq) (map #(* f %) (:c p)))}
+    eq))
 
-      ;; Pattern 3: "SHOVEL is between F and C"
-      ;; Midpoint: mid = (a + b) / 2 | Endpoints: a = 2*mid - b, b = 2*mid - a
-      (re-find #" is between " trimmed)
-      (let [[_ mid a b] (re-matches #"^(\S+) is between (\S+) and (\S+)$" trimmed)]
-        (fn [known]
-          (let [[ka kb km] (map known [a b mid])]
-            (cond
-              (and ka kb (nil? km)) [mid (mapv #(quot (+ %1 %2) 2) ka kb)]
-              (and km ka (nil? kb)) [b   (mapv #(- (* 2 %1) %2) km ka)]
-              (and km kb (nil? ka)) [a   (mapv #(- (* 2 %1) %2) km kb)])))))))
-
-(defn parse-rules [lines]
-  (->> lines
-       (remove str/blank?)
-       (mapv parse-rule-fn)))
-
-(defn step-state
-  "Runs all remaining rules against `known`.
-   Returns [updated-known unfired-rules] so fired rules are pruned on future waves."
-  [[known remaining-rules]]
-  (let [evaluated (map (fn [rule-fn] [rule-fn (rule-fn known)]) remaining-rules)
-        newly     (keep second evaluated)
-        unfired   (mapv first (remove second evaluated))]
-    [(into known newly) unfired]))
+(defn add-eq [pivots eq]
+  (let [eq (reduce (fn [e v] (substitute e v (pivots v)))
+                   eq (filter pivots (keys (:terms eq))))]
+    (if-let [[v f] (first (:terms eq))]
+      (let [p {:terms (update-vals (:terms eq) #(/ % f))
+               :c (mapv #(/ % f) (:c eq))}]
+        (assoc (update-vals pivots #(substitute % v p)) v p))
+      pivots)))
 
 (defn resolve-location
-  "Iteratively propagates coordinates wave-by-wave until `target-id` is found
-   or no further progress can be made (fixed point)."
+  "Solves all instructions as linear equations and returns the [x y] of
+   `target-id`, or nil if the equations do not determine it."
   [lines target-id]
-  (let [rules (parse-rules lines)]
-    (->> (iterate step-state [{} rules])
-         (partition 2 1)
-         (drop-while (fn [[[prev-known _] [curr-known _]]]
-                       (and (not (contains? curr-known target-id))
-                            (not= prev-known curr-known))))
-         first
-         second
-         first
-         (#(% target-id)))))
+  (let [pivots (->> lines
+                    (remove str/blank?)
+                    (map line->eq)
+                    (reduce add-eq {}))
+        {:keys [terms c]} (get pivots target-id)]
+    (when (= [target-id] (keys terms))
+      c)))
 
 ;; --- Tests ---
 (def input-file-instructions
@@ -169,14 +143,7 @@
       (is (= [20 40] (resolve-location lines "B")))
       (is (= [25 35] (resolve-location lines "C"))))))
 
-;; DOES NOT WORK :(
 (deftest test-input-file
   (testing "resolves target coordinates in input file"
-    (let [shovel (resolve-location input-file-instructions "SHOVEL")
-          x      (resolve-location input-file-instructions "X")]
-      (println "SHOVEL:" shovel)
-      (println "X:" x)
-      (is (some? shovel)))))
-
-
-
+    (is (= [11800 11207] (resolve-location input-file-instructions "SHOVEL")))
+    (is (= [11310 17924] (resolve-location input-file-instructions "X")))))
